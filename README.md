@@ -1,10 +1,17 @@
 # Block Styles
 
-Style, Theme, Pattern, and Background dropdowns for Matrix blocks and Neo blocks
+Style, Theme, Pattern and Background dropdowns for the entries in Matrix (or CKEditor) fields, with their options set in config files.
 
 ## Requirements
 
-This plugin requires Craft CMS 5.0.0 or later, and PHP 8.2 or later.
+This plugin requires Craft CMS 6 and PHP 8.5 or later. For Craft CMS 5, use version 1.x.
+
+## Versions
+
+| Craft | Plugin | Constraint | Branch |
+| ----- | ------ | ---------- | ------ |
+| 6     | 6.x    | `^6.1`     | `release/6.x` |
+| 5     | 1.x    | `^1.3`     | `master` |
 
 ## Installation
 Open your terminal and run the following commands:
@@ -17,17 +24,22 @@ cd /path/to/my-project
 composer require mission10/craftcms-block-styles
 
 # tell Craft to install the plugin
-./craft plugin/install block-styles
+php craft plugin:install block-styles
 ```
+
+The config files are only copied on install, and only if `config/craft` is writable. To copy any that are missing later, run `php artisan vendor:publish --tag=block-styles`. If you've run `php artisan config:cache`, rebuild it after editing a config file.
+
+Upgrading from Craft 5: move the four config files from `config/` into `config/craft/`.
+
 ## Use
 
-This plugin provides four field types for Matrix blocks. They work the same way inside Neo blocks: key the config by the Neo field's handle and the block type's handle.
+This plugin provides four field types for the entries inside Matrix fields. Key each config by the handle of the field holding the entries, then the entry type's handle. This works for entries nested at any depth.
 
 ### Block Style Field
 
-Upon install, a `block-styles.php` file will be created in your project's `config` directory.
+On install, a `block-styles.php` file is copied into `config/craft`.
 
-Simply update this file with the example format to provide the dropdown options for your field.
+Update this file with the example format to provide the dropdown options for your field.
 
 By providing an integer, the dropdown will display an option for each option between 1 and your given integer. (e.g. if you input 3, the dropdown will show "one", "two" and "three" as options). Or you can provide an array of options per block, each with a label and value parameter.
 
@@ -55,7 +67,7 @@ return [
 
 ### Block Theme Field
 
-Upon install, a `block-themes.php` file will be created in your project's `config` directory.
+On install, a `block-themes.php` file is copied into `config/craft`.
 
 Block Themes work differently from Block Styles - themes are defined once globally, and you simply enable/disable them per block.
 
@@ -87,7 +99,7 @@ return [
 
 ### Block Pattern Field
 
-Upon install, a `block-patterns.php` file will be created in your project's `config` directory.
+On install, a `block-patterns.php` file is copied into `config/craft`.
 
 Block Patterns work the same way as Block Themes - patterns are defined once globally, and you simply enable/disable them per block.
 
@@ -121,7 +133,7 @@ return [
 
 ### Block Background Field
 
-Upon install, a `block-backgrounds.php` file will be created in your project's `config` directory.
+On install, a `block-backgrounds.php` file is copied into `config/craft`.
 
 Block Backgrounds work the same way as Block Themes - backgrounds are defined once globally, and you simply enable/disable them per block.
 
@@ -162,3 +174,23 @@ return [
 | **Configuration** | Define options per block | Define once, enable/disable per block |
 | **Default behavior** | Shows 2 options (from default) | Hidden (disabled by default) |
 | **Use case** | Blocks need different layout options | Consistent theming/styling across blocks | 
+
+
+### Conditions
+
+Each field can be used in a field layout's "Entry Condition" as "Style is…". In the layout of a block, the rule offers that block's own options. If the layout can't be tied to one block, it offers every configured option.
+
+### In templates
+
+The value is a plain string, or null if nothing has been saved. The editor shows the first option when nothing has been saved, so a template should do the same:
+
+```twig
+{{ (block.style ?? null) ?: 'one' }}
+```
+
+### Tests
+
+```bash
+composer install
+composer test
+```

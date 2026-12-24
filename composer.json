@@ -1,11 +1,12 @@
 {
     "name": "mission10/craftcms-block-styles",
-    "description": "Style dropdown for Matrix blocks",
+    "description": "Block Style, Theme, Pattern and Background dropdowns for Craft CMS 6 Matrix blocks, with options set in config files",
     "type": "craft-plugin",
     "license": "mit",
     "require": {
-        "php": ">=8.2",
-        "craftcms/cms": "^5.0.0"
+        "php": "^8.5",
+        "ext-intl": "*",
+        "craftcms/cms": "^6.0.0-beta.6"
     },
     "autoload": {
         "psr-4": {
@@ -15,8 +16,10 @@
     "extra": {
         "handle": "block-styles",
         "name": "Block Styles",
-        "documentationUrl": "",
-        "class": "mission10\\blockstyles\\BlockStyles"
+        "documentationUrl": "https://github.com/mission10hq/craftcms-block-styles/tree/release/6.x#readme",
+        "class": "mission10\\blockstyles\\BlockStyles",
+        "changelogUrl": "https://raw.githubusercontent.com/mission10hq/craftcms-block-styles/release/6.x/CHANGELOG.md",
+        "description": "Block Style, Theme, Pattern and Background dropdowns for Craft CMS 6 Matrix blocks, with options set in config files"
     },
     "authors": [
         {
@@ -26,15 +29,27 @@
     ],
     "config": {
         "sort-packages": true,
-        "platform": {
-            "php": "8.2.0"
-        },
         "allow-plugins": {
-            "yiisoft/yii2-composer": true,
             "craftcms/plugin-installer": true
         }
     },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
     "require-dev": {
-        "craftcms/rector": "dev-main"
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "mission10\\blockstyles\\tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "support": {
+        "issues": "https://github.com/mission10hq/craftcms-block-styles/issues",
+        "source": "https://github.com/mission10hq/craftcms-block-styles",
+        "docs": "https://github.com/mission10hq/craftcms-block-styles/tree/release/6.x#readme"
     }
 }

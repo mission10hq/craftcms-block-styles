@@ -1,2 +1,5 @@
-vendor/*
-.git
+.DS_Store
+/vendor/
+composer.lock
+.phpunit.cache/
+.phpunit.result.cache

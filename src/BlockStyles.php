@@ -1,169 +1,90 @@
 <?php
 
+declare(strict_types=1);
+
 namespace mission10\blockstyles;
 
-use Craft;
-use craft\base\Model;
-use craft\base\Plugin;
-use craft\events\RegisterComponentTypesEvent;
-use craft\services\Fields;
+use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
+use CraftCms\Cms\FieldLayout\Events\FieldLayoutComponentShowInFormResolving;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\Plugin\Plugin;
+use CraftCms\Cms\Support\File;
+use Illuminate\Support\Facades\Event;
 use mission10\blockstyles\fields\BlockBackground;
+use mission10\blockstyles\fields\BlockOptionsField;
 use mission10\blockstyles\fields\BlockPattern;
 use mission10\blockstyles\fields\BlockStyle;
 use mission10\blockstyles\fields\BlockTheme;
-use mission10\blockstyles\models\Settings;
-use yii\base\Event;
+use Override;
 
-/**
- * Block Styles plugin
- *
- * @method static BlockStyles getInstance()
- * @method Settings getSettings()
- * @author mission10 <jordan@mission10.com>
- * @copyright mission10
- * @license MIT
- */
 class BlockStyles extends Plugin
 {
-    public string $schemaVersion = '1.0.0';
-    public bool $hasCpSettings = false;
+    private const CONFIG_FILES = ['block-styles', 'block-themes', 'block-patterns', 'block-backgrounds'];
 
-    public static function config(): array
+    protected array $fieldTypes = [
+        BlockStyle::class,
+        BlockTheme::class,
+        BlockPattern::class,
+        BlockBackground::class,
+    ];
+
+    public function boot(): void
     {
-        return [
-            'components' => [
-                // Define component configs here...
-            ],
-        ];
+        $this->publishes($this->configFiles(), $this->handle);
+
+        Event::listen(FieldLayoutComponentShowInFormResolving::class, $this->hideFieldsWithoutOptions(...));
     }
 
-    public function init(): void
-    {
-        parent::init();
-
-        // Defer most setup tasks until Craft is fully initialized
-        Craft::$app->onInit(function() {
-
-            $this->attachEventHandlers();
-
-            $this->setComponents([
-                'config' => [
-                    'class' => 'craft\services\Config',
-                    'defaultConfig' => include __DIR__ . '/config/block-styles.php'
-                ]
-            ]);
-
-            $this->createConfigFile();
-            $this->createThemesConfigFile();
-            $this->createPatternsConfigFile();
-            $this->createBackgroundsConfigFile();
-            
-        });
-    }
-
-    protected function createSettingsModel(): ?Model
-    {
-        return Craft::createObject(Settings::class);
-    }
-
-    protected function settingsHtml(): ?string
-    {
-        return Craft::$app->view->renderTemplate('block-styles/_settings.twig', [
-            'plugin' => $this,
-            'settings' => $this->getSettings(),
-        ]);
-    }
-
-    private function attachEventHandlers(): void
-    {
-        // Register event handlers here ...
-        // (see https://craftcms.com/docs/4.x/extend/events.html to get started)
-        Event::on(Fields::class, Fields::EVENT_REGISTER_FIELD_TYPES, function (RegisterComponentTypesEvent $event) {
-            $event->types[] = BlockStyle::class;
-            $event->types[] = BlockTheme::class;
-            $event->types[] = BlockPattern::class;
-            $event->types[] = BlockBackground::class;
-        });
-    }
-
-    /*
-     * Create block-styles config file
+    /**
+     * Copies the starter config files into the project, leaving any file that's already there.
+     * Runs once, on install; `vendor:publish --tag=block-styles` does the same on demand.
      */
-    private function createConfigFile()
+    #[Override]
+    protected function afterInstall(): void
     {
+        $directory = config_path('craft');
 
-        /* Template */
-        $source      = __DIR__ . "/config/block-styles.php";
-
-        /* Project config file */
-        $destination = Craft::$app->getPath()->getConfigPath() . '/block-styles.php';
-
-        /* Copy template to config directory */
-        if( file_exists( $source ) && !file_exists( $destination ) )
-        {
-            copy( $source, $destination );
+        if (! is_dir($directory) || ! is_writable($directory)) {
+            return;
         }
 
+        foreach ($this->configFiles() as $source => $destination) {
+            if (! file_exists($destination)) {
+                File::copy($source, $destination);
+            }
+        }
     }
 
-    /*
-     * Create block-themes config file
-     */
-    private function createThemesConfigFile()
+    /** @return array<string, string> Starter file => where the project keeps it */
+    private function configFiles(): array
     {
+        $files = [];
 
-        /* Template */
-        $source      = __DIR__ . "/config/block-themes.php";
-
-        /* Project config file */
-        $destination = Craft::$app->getPath()->getConfigPath() . '/block-themes.php';
-
-        /* Copy template to config directory */
-        if( file_exists( $source ) && !file_exists( $destination ) )
-        {
-            copy( $source, $destination );
+        foreach (self::CONFIG_FILES as $name) {
+            $files[dirname($this->getBasePath())."/config/$name.php"] = config_path("craft/$name.php");
         }
 
+        return $files;
     }
 
-    /*
-     * Create block-patterns config file
+    /**
+     * A field's control can't decline to render, so a field with nothing to
+     * choose from is taken out of the form before its control is asked for.
      */
-    private function createPatternsConfigFile()
+    private function hideFieldsWithoutOptions(FieldLayoutComponentShowInFormResolving $event): void
     {
-
-        /* Template */
-        $source      = __DIR__ . "/config/block-patterns.php";
-
-        /* Project config file */
-        $destination = Craft::$app->getPath()->getConfigPath() . '/block-patterns.php';
-
-        /* Copy template to config directory */
-        if( file_exists( $source ) && !file_exists( $destination ) )
-        {
-            copy( $source, $destination );
+        if (! $event->fieldLayoutComponent instanceof CustomField) {
+            return;
         }
 
-    }
-
-    /*
-     * Create block-backgrounds config file
-     */
-    private function createBackgroundsConfigFile()
-    {
-
-        /* Template */
-        $source      = __DIR__ . "/config/block-backgrounds.php";
-
-        /* Project config file */
-        $destination = Craft::$app->getPath()->getConfigPath() . '/block-backgrounds.php';
-
-        /* Copy template to config directory */
-        if( file_exists( $source ) && !file_exists( $destination ) )
-        {
-            copy( $source, $destination );
+        try {
+            $field = $event->fieldLayoutComponent->getField();
+        } catch (FieldNotFoundException) {
+            return;
         }
 
+        if ($field instanceof BlockOptionsField && ! $field->hasOptionsFor($event->element)) {
+            $event->showInForm = false;
+        }
     }
-
 }
